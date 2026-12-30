@@ -1,104 +1,34 @@
-# Learning Agent
+# Applied AI Journey
 
-A small AI agent in plain Python that shows how **LLM tool calling** works, with no agent framework. The model decides which tool it needs, the code runs that tool, and the model uses the result to answer.
+My public log of learning to build and run AI in production. Each week gets a folder with the code I wrote and short notes on what I learned.
 
-## How tool calling works here
+I'm [Harshit Shukla](https://github.com/harshitduttshukla), a full-stack developer moving deeper into AI engineering. I use what I learn here in two larger projects: [RankFix AI](https://github.com/harshitduttshukla/RankFix-AI) and [Voide](https://github.com/harshitduttshukla/voide-ai-memory).
 
-```mermaid
-sequenceDiagram
-    participant U as User
-    participant A as main.py
-    participant M as LLM (OpenRouter)
-    participant R as tool_registry.py
-    U->>A: Question
-    A->>M: Question + tool schemas
-    alt Model needs a tool
-        M-->>A: tool_calls (name + JSON arguments)
-        A->>R: call_tool(name, args)
-        R-->>A: Tool result
-        A->>M: Conversation + tool result
-        M-->>A: Final answer
-    else No tool needed
-        M-->>A: Direct answer
-    end
-    A-->>U: Print answer
-```
+## Projects so far
 
-1. `main.py` sends the question and every tool's JSON schema to the model.
-2. If the model replies with `tool_calls`, the arguments are parsed and passed to `call_tool()`.
-3. Each result goes back as a `role: "tool"` message, matched by `tool_call_id`.
-4. A second model call turns the results into the final answer.
+| Folder | What it is | What it shows |
+|---|---|---|
+| [00-tool-calling-agent](00-tool-calling-agent) | A small agent in plain Python that picks a tool, runs it and answers | LLM function calling without a framework |
 
-The model never runs code itself. It only asks for a tool by name, and the registry runs it.
+## Roadmap
 
-## Tools
-
-| Tool | Arguments | What it does | Source |
+| Stage | Topics | Project | Status |
 |---|---|---|---|
-| `search_wikipedia` | `query` | Returns the summary of a Wikipedia page | Wikipedia REST API |
-| `get_weather` | `city` | Returns the current weather for a city | wttr.in |
-| `get_current_date` | none | Returns the current date and time | System clock |
+| Starting point | LLM API calls, tool calling | [Tool-calling agent](00-tool-calling-agent) | Done |
+| Month 1 | Async Python, Pydantic, FastAPI, PostgreSQL, Docker | A containerised FastAPI service | Not started |
+| Month 2, week 5 | Tokens, prompting, structured outputs, streaming, context engineering | Streaming chat app with tools | Not started |
+| Month 2, week 6 | Embeddings, chunking, vector databases, hybrid search | Semantic search API over 1,000+ documents | Not started |
+| Month 2, weeks 7–8 | Reranking, query rewriting, citations, RAG evaluation | Production RAG for Voide | Not started |
+| Months 3–4 | Agent loops, LangGraph, MCP, memory, guardrails | MCP server for RankFix AI | Not started |
+| Month 5 | Evals, tracing, caching, security, deployment | Evals and tracing for RankFix AI | Not started |
+| Month 6 | Voice AI, fine-tuning, system design | RankFix AI as the flagship project | Not started |
 
-## Run it
-
-You need Python 3 and an [OpenRouter](https://openrouter.ai) API key.
-
-```bash
-git clone https://github.com/harshitduttshukla/Learning_Agent.git
-cd Learning_Agent
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-Create a `.env` file:
-
-```bash
-OPENROUTER_API_KEY=your_key_here
-```
-
-Start the agent and type a question at the `>` prompt:
-
-```bash
-python main.py
-```
-
-Questions to try:
-
-- `What is the weather in Mumbai?` should use `get_weather`
-- `Who was Alan Turing?` may use `search_wikipedia`
-- `What is today's date?` should use `get_current_date`
-
-When a tool runs, the terminal shows the call and its result before the answer:
+## How this repo is organised
 
 ```text
-[Tool Execution] Running: get_weather({'city': 'Mumbai'})
-[Tool Response] Result: The weather in Mumbai is Smoky haze +24°C.
-
-[AI Final Response]:
-...
+00-tool-calling-agent/   Where I started
+week-NN-topic/           One folder per week: code and a README with notes
+_template/               The notes template I copy each week
 ```
 
-## Add your own tool
-
-1. Write a function in `Agenets/` that returns a string.
-2. Add it to `TOOLS` in `tool_registry.py` with its function (`fn`), description (`desc`) and JSON `schema`.
-
-`main.py` reads the registry, so it needs no changes.
-
-## Project structure
-
-```text
-main.py             Agent flow: ask, run tools, answer
-tool_registry.py    Tool schemas and call_tool()
-Agenets/            One file per tool
-requirements.txt    Python dependencies
-```
-
-## Current limits
-
-- Each run answers one question, with no memory between runs.
-- There is one round of tool calls, so the model can't use one tool's result to choose the next tool.
-- The model is set in `main.py` (`openai/gpt-3.5-turbo`).
-
-The next step is a loop that keeps calling tools until the model has its answer.
+Each folder has its own README and dependencies, so you can run any project on its own.
